@@ -450,6 +450,7 @@ def main():
     stem = make_output_stem(args.url, args.output)
     puzzle_path = stem + '.stl'
     frame_path = stem + '_frame.stl'
+    image_path = stem + '.png'
 
     print(f"URL:    {args.url}")
     print(f"Size:   {args.size} mm")
@@ -458,11 +459,13 @@ def main():
     print(f"Output: {puzzle_path}")
     if args.frame:
         print(f"Frame:  {frame_path}")
+    print(f"Image:  {image_path}")
 
     result = generate_puzzle(
         url=args.url,
         seed=seed,
         output_path=puzzle_path,
+        image_path=image_path,
         size=args.size,
         num_pieces=args.pieces,
     )
@@ -476,6 +479,7 @@ def main():
         print(f"  Puzzle: {puzzle_path} ({result['file_kb']:.0f} KB, watertight: {wt})")
         if args.frame:
             print(f"  Frame:  {frame_path}")
+        print(f"  Image:  {image_path}")
 
 
 if __name__ == "__main__":
