@@ -36,6 +36,12 @@ A command-line tool that generates 3D-printable jigsaw puzzle STL files from any
    pip install -r requirements.txt
    ```
 
+4. **(macOS only)** Remove Gatekeeper quarantine from the venv to prevent a ~3 minute stall on first run:
+
+   ```bash
+   xattr -dr com.apple.quarantine venv/
+   ```
+
 ## Usage
 
 ```

@@ -444,6 +444,10 @@ def main():
         '--frame-tolerance', type=float, default=FRAME_TOLERANCE, metavar='MM',
         help=f'Clearance between puzzle and frame inner wall in mm (default: {FRAME_TOLERANCE})'
     )
+    parser.add_argument(
+        '--qr-height', type=float, default=QR_HEIGHT, metavar='MM',
+        help=f'Height of raised QR modules above base plate in mm (default: {QR_HEIGHT})'
+    )
 
     args = parser.parse_args()
     seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
@@ -468,6 +472,7 @@ def main():
         image_path=image_path,
         size=args.size,
         num_pieces=args.pieces,
+        qr_height=args.qr_height,
     )
 
     if args.frame:
