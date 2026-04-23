@@ -46,6 +46,20 @@ def generate_qr_matrix(url):
     return np.array(qr.get_matrix(), dtype=bool)
 
 
+def save_qr_image(url, output_path):
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_H,
+        box_size=10,
+        border=4
+    )
+    qr.add_data(url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    img.save(output_path)
+    print(f"  Saved: {output_path} ({os.path.getsize(output_path) // 1024} KB)")
+
+
 def generate_voronoi_pieces(size, num_points, seed):
     """Generate Voronoi polygons for puzzle pieces"""
     random.seed(seed)
