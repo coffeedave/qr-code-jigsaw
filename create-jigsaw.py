@@ -264,7 +264,7 @@ def slice_qr_into_pieces(qr_slab, pieces, gap, base_height=2.0, qr_height=2.0):
     return piece_meshes
 
 
-def generate_puzzle(url, seed, output_path, size=150.0, base_height=2.0, qr_height=2.0, num_pieces=24, piece_gap=0.5):
+def generate_puzzle(url, seed, output_path, image_path=None, size=150.0, base_height=2.0, qr_height=2.0, num_pieces=24, piece_gap=0.5):
     print(f"\n{'='*60}")
     print(f"URL: {url} | Seed: {seed}")
     print(f"{'='*60}")
@@ -275,6 +275,11 @@ def generate_puzzle(url, seed, output_path, size=150.0, base_height=2.0, qr_heig
     qr_scale = size / qr_size
     dark_count = np.sum(qr_matrix)
     print(f"QR: {qr_size}x{qr_size}, {qr_scale:.2f}mm/module, {dark_count} dark modules")
+
+    # Save QR image
+    if image_path:
+        print("Saving QR image...")
+        save_qr_image(url, image_path)
 
     # Create QR slab
     print("Creating QR slab...")
