@@ -142,9 +142,6 @@ def create_qr_slab(qr_matrix, qr_scale, base_height, qr_height, size):
                 module = module.translate([x0, y0, base_height - overlap_z])
                 raised_modules.append(module)
     
-    print(f"  {len(raised_modules)} dark modules, building union...", flush=True)
-    import time; t0 = time.time()
-
     # Union all raised modules using binary tree reduction.
     # This keeps mesh complexity low at each step: O(log n) depth vs O(n) for
     # a sequential loop, which stalls badly on smaller puzzles with many modules.
@@ -160,7 +157,6 @@ def create_qr_slab(qr_matrix, qr_scale, base_height, qr_height, size):
             return manifolds[0]
 
         raised = tree_union(raised_modules)
-        print(f"  Module union done ({time.time()-t0:.1f}s)", flush=True)
 
         # Union with base
         qr_slab = base + raised
@@ -206,33 +202,25 @@ def slice_qr_into_pieces(qr_slab, pieces, gap, base_height=2.0, qr_height=2.0):
     """
     Slice the QR slab into puzzle pieces using boolean intersection.
     """
-    import time
-
     # Total height of the QR slab
     slab_height = base_height + qr_height + 1  # Extra margin
 
     piece_meshes = []
 
     for i, piece in enumerate(pieces):
-        t0 = time.time()
-        print(f"  Piece {i+1}/{len(pieces)}...", end=" ", flush=True)
-
         # Shrink piece slightly for gap between pieces
         shrunk = piece.buffer(-gap / 2)
         if shrunk.is_empty or shrunk.area < 5:
-            print("skipped (too small)")
             continue
 
         # Simplify to reduce vertex count
         shrunk = shrunk.simplify(0.1, preserve_topology=True)
         if shrunk.is_empty:
-            print("skipped (empty after simplify)")
             continue
 
         # Create cutting prism
         prism = create_cutting_prism(shrunk, slab_height)
         if prism is None:
-            print("skipped (prism failed)")
             continue
 
         # Boolean intersection
@@ -240,7 +228,6 @@ def slice_qr_into_pieces(qr_slab, pieces, gap, base_height=2.0, qr_height=2.0):
             piece_manifold = qr_slab ^ prism  # Intersection
 
             if piece_manifold.is_empty():
-                print("skipped (empty intersection)")
                 continue
 
             # Convert to trimesh
@@ -255,12 +242,9 @@ def slice_qr_into_pieces(qr_slab, pieces, gap, base_height=2.0, qr_height=2.0):
 
             if len(piece_mesh.faces) > 0:
                 piece_meshes.append(piece_mesh)
-                print(f"ok ({time.time()-t0:.1f}s, {len(piece_mesh.faces)} faces)", flush=True)
-            else:
-                print("skipped (no faces)")
 
         except Exception as e:
-            print(f"failed: {e}")
+            print(f"    Piece {i+1} boolean failed: {e}")
             continue
 
     return piece_meshes
@@ -278,25 +262,20 @@ def generate_puzzle(url, seed, output_path, size=150.0, base_height=2.0, qr_heig
     dark_count = np.sum(qr_matrix)
     print(f"QR: {qr_size}x{qr_size}, {qr_scale:.2f}mm/module, {dark_count} dark modules")
 
-    import time
-
     # Create QR slab
-    print("Creating QR slab...", flush=True)
-    t0 = time.time()
+    print("Creating QR slab...")
     qr_slab = create_qr_slab(qr_matrix, qr_scale, base_height, qr_height, size)
-    print(f"  QR slab created ({time.time()-t0:.1f}s)", flush=True)
+    print(f"  QR slab created")
 
     # Generate Voronoi pieces
-    print("Generating Voronoi pieces...", flush=True)
-    t0 = time.time()
+    print("Generating Voronoi pieces...")
     pieces = generate_voronoi_pieces(size, num_pieces, seed)
-    print(f"  {len(pieces)} Voronoi regions ({time.time()-t0:.1f}s)", flush=True)
+    print(f"  {len(pieces)} Voronoi regions")
 
     # Slice into pieces
-    print("Slicing (boolean intersection)...", flush=True)
-    t0 = time.time()
+    print("Slicing (boolean intersection)...")
     piece_meshes = slice_qr_into_pieces(qr_slab, pieces, piece_gap, base_height, qr_height)
-    print(f"  {len(piece_meshes)} pieces created ({time.time()-t0:.1f}s)", flush=True)
+    print(f"  {len(piece_meshes)} pieces created")
 
     # Combine all pieces
     if not piece_meshes:
