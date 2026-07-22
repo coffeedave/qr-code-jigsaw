@@ -417,6 +417,54 @@ def make_output_stem(url, output_arg):
     return safe or 'qr_puzzle'
 
 
+def _fmt_num(value):
+    """Format a number for a filename: drop trailing zeros, use 'p' for the decimal point."""
+    text = f'{value:g}'
+    return text.replace('.', 'p')
+
+
+def add_metadata_suffix(stem, size, pieces, seed, qr_height):
+    """Append the parameters needed to reproduce the puzzle to the filename stem.
+
+    Encodes size, piece count, seed, and QR height so a puzzle can be regenerated
+    from its filename alone (the URL itself is carried by the QR code / PNG).
+    Example: mysite_150mm_p24_s12345_qr2.stl
+    """
+    return (
+        f'{stem}'
+        f'_{_fmt_num(size)}mm'
+        f'_p{pieces}'
+        f'_s{seed}'
+        f'_qr{_fmt_num(qr_height)}'
+    )
+
+
+METADATA_RE = re.compile(
+    r'_(?P<size>[0-9p]+)mm'
+    r'_p(?P<pieces>\d+)'
+    r'_s(?P<seed>\d+)'
+    r'_qr(?P<qr_height>[0-9p]+)'
+    r'$'
+)
+
+
+def parse_metadata_stem(stem):
+    """Parse a metadata-encoded stem back into puzzle parameters.
+
+    Returns a dict of {size, pieces, seed, qr_height} or None if the stem does
+    not carry an encoded metadata suffix. Inverse of add_metadata_suffix.
+    """
+    match = METADATA_RE.search(stem)
+    if not match:
+        return None
+    return {
+        'size': float(match.group('size').replace('p', '.')),
+        'pieces': int(match.group('pieces')),
+        'seed': int(match.group('seed')),
+        'qr_height': float(match.group('qr_height').replace('p', '.')),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog='create-jigsaw',
@@ -452,6 +500,10 @@ def main():
     args = parser.parse_args()
     seed = args.seed if args.seed is not None else random.randint(0, 2**31 - 1)
     stem = make_output_stem(args.url, args.output)
+    # Encode reproduction parameters into the filename (skip if already present,
+    # e.g. when regenerating from a metadata-named file).
+    if not parse_metadata_stem(stem):
+        stem = add_metadata_suffix(stem, args.size, args.pieces, seed, args.qr_height)
     puzzle_path = stem + '.stl'
     frame_path = stem + '_frame.stl'
     image_path = stem + '.png'
